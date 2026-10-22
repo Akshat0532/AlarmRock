@@ -4,7 +4,7 @@
             "outputFile": "com.alarmrock.app-mergeDebugResources-82:/values-h480dp-land-v13/values-h480dp-land-v13.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\aksha\\.gradle\\caches\\8.9\\transforms\\014b549a3e224f406bdabb7cf2afab20\\transformed\\material-1.12.0\\res\\values-h480dp-land-v13\\values-h480dp-land-v13.xml",
+                    "source": "/home/akshat/.gradle/caches/8.9/transforms/014b549a3e224f406bdabb7cf2afab20/transformed/material-1.12.0/res/values-h480dp-land-v13/values-h480dp-land-v13.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10",
                         "startColumns": "4,4,4,4,4,4,4,4,4",

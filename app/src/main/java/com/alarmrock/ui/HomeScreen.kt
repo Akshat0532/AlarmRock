@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.alarmrock.alarm.AlarmOccurrenceCalculator
 import com.alarmrock.data.AlarmEntity
 
 @Composable
@@ -40,6 +41,9 @@ fun HomeScreen(
 ) {
     val alarms by viewModel.alarms.collectAsState()
     val operationError by viewModel.operationError.collectAsState()
+    val nextAlarm = alarms
+        .filter { it.enabled }
+        .minByOrNull { AlarmOccurrenceCalculator.nextOccurrence(it) }
 
     Scaffold(
         floatingActionButton = {
@@ -76,7 +80,10 @@ fun HomeScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Next wake-up", style = MaterialTheme.typography.labelLarge)
-                    Text("${alarms.firstOrNull()?.hour ?: 7}:${String.format("%02d", alarms.firstOrNull()?.minute ?: 0)}", style = MaterialTheme.typography.displaySmall)
+                    Text(
+                        nextAlarm?.let { String.format("%02d:%02d", it.hour, it.minute) } ?: "--:--",
+                        style = MaterialTheme.typography.displaySmall
+                    )
                     Text("${alarms.size} alarms configured")
                 }
             }

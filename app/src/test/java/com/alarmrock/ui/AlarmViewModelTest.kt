@@ -118,6 +118,9 @@ private class FakeAlarmDao : AlarmDao {
     override suspend fun getEnabledAlarms(): List<AlarmEntity> =
         alarms.filter { it.enabled }
 
+    override suspend fun getById(id: Long): AlarmEntity? =
+        alarms.firstOrNull { it.id == id }
+
     override suspend fun insert(alarm: AlarmEntity): Long {
         val id = if (alarm.id == 0L) nextId++ else alarm.id
         alarms += alarm.copy(id = id)

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alarmrock.ui.AlarmViewModelTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-22T09:22:12" hostname="akshat-Inspiron-3576" time="1.16">
+  <properties/>
+  <testcase name="deletingAlarmCancelsBeforeDeletingIt" classname="com.alarmrock.ui.AlarmViewModelTest" time="1.003"/>
+  <testcase name="editingAlarmCancelsOldTriggerAndSchedulesUpdatedAlarm" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.047"/>
+  <testcase name="enablingAlarmSchedulesIt" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.034"/>
+  <testcase name="savingEnabledAlarmPersistsAndSchedulesIt" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.035"/>
+  <testcase name="disablingAlarmCancelsItsTrigger" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.033"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

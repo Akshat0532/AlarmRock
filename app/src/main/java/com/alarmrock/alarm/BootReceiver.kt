@@ -7,15 +7,33 @@ import com.alarmrock.data.WakeLockDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import android.util.Log
 
 class BootReceiver : BroadcastReceiver() {
+    companion object {
+        private const val TAG = "BootReceiver"
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
+            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
             val database = WakeLockDatabase.getInstance(context)
             val scheduler = AlarmScheduler(context)
+            val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
-                database.alarmDao().getEnabledAlarms().forEach { alarm ->
-                    scheduler.scheduleAlarm(alarm)
+                try {
+                    database.alarmDao().getEnabledAlarms().forEach { alarm ->
+                        try {
+                            scheduler.scheduleAlarm(alarm)
+                        } catch (exception: RuntimeException) {
+                            Log.e(TAG, "Unable to restore alarm ${alarm.id}", exception)
+                        }
+                    }
+                } catch (exception: RuntimeException) {
+                    Log.e(TAG, "Unable to restore alarms", exception)
+                } finally {
+                    pendingResult.finish()
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.alarmrock.domain
 
+import com.alarmrock.data.AlarmEntity
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -12,6 +13,27 @@ data class MathQuestion(
     val operator: Char,
     val answer: Int
 )
+
+data class ChallengeConfiguration(
+    val type: ChallengeKind,
+    val count: Int,
+    val difficulty: ChallengeDifficulty
+) {
+    companion object {
+        fun from(alarm: AlarmEntity): ChallengeConfiguration {
+            val type = runCatching { ChallengeKind.valueOf(alarm.challengeType.uppercase()) }
+                .getOrDefault(ChallengeKind.MATH)
+            val difficulty = runCatching {
+                ChallengeDifficulty.valueOf(alarm.difficulty.uppercase())
+            }.getOrDefault(ChallengeDifficulty.MEDIUM)
+            return ChallengeConfiguration(
+                type = type,
+                count = alarm.challengeCount.coerceAtLeast(1),
+                difficulty = difficulty
+            )
+        }
+    }
+}
 
 class ChallengeEngine {
     fun generateMathQuestion(difficulty: ChallengeDifficulty): MathQuestion {
@@ -45,24 +67,20 @@ class ChallengeEngine {
             ChallengeDifficulty.HARD -> {
                 val a = Random.nextInt(3, 29)
                 val b = Random.nextInt(2, 18)
-                val c = Random.nextInt(1, 12)
                 val op = listOf('+', '-', '*', '/').random()
-                var answer = 0
-                val question = if (op == '/') {
+                if (op == '/') {
                     val divisor = b.coerceAtLeast(1)
                     val quotient = Random.nextInt(2, 12)
-                    val dividend = divisor * quotient + Random.nextInt(0, 3)
-                    answer = quotient
-                    MathQuestion(dividend, divisor, '/', answer)
+                    MathQuestion(divisor * quotient, divisor, '/', quotient)
                 } else {
-                    when (op) {
-                        '+' -> { answer = a + b + c; MathQuestion(a, b, '+', answer) }
-                        '-' -> { answer = a - b; MathQuestion(a, b, '-', answer) }
-                        '*' -> { answer = a * b; MathQuestion(a, b, '*', answer) }
-                        else -> { answer = a + b; MathQuestion(a, b, '+', answer) }
+                    val answer = when (op) {
+                        '+' -> a + b
+                        '-' -> a - b
+                        '*' -> a * b
+                        else -> a + b
                     }
+                    MathQuestion(a, b, op, answer)
                 }
-                question
             }
         }
     }

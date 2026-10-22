@@ -61,7 +61,7 @@ class AlarmScheduler(private val context: Context) : AlarmScheduling {
     }
 }
 
-internal object AlarmOccurrenceCalculator {
+object AlarmOccurrenceCalculator {
     fun nextOccurrence(alarm: AlarmEntity, now: Calendar = Calendar.getInstance()): Long {
         val target = (now.clone() as Calendar).apply {
             set(Calendar.HOUR_OF_DAY, alarm.hour)

@@ -1,5 +1,6 @@
 package com.alarmrock.domain
 
+import com.alarmrock.data.AlarmEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,14 +12,16 @@ class ChallengeEngineTest {
     @Test
     fun generateMathQuestionProducesValidAnswer() {
         val question = engine.generateMathQuestion(ChallengeDifficulty.EASY)
-        val expected = when (question.operator) {
-            '+' -> question.left + question.right
-            '-' -> question.left - question.right
-            '*' -> question.left * question.right
-            '/' -> question.left / question.right
-            else -> question.answer
+        assertExpressionMatchesAnswer(question)
+    }
+
+    @Test
+    fun allDifficultiesProduceDisplayedExpressionsWithMatchingAnswers() {
+        ChallengeDifficulty.entries.forEach { difficulty ->
+            repeat(100) {
+                assertExpressionMatchesAnswer(engine.generateMathQuestion(difficulty))
+            }
         }
-        assertEquals(expected, question.answer)
     }
 
     @Test
@@ -39,5 +42,34 @@ class ChallengeEngineTest {
         val expected = listOf(3, 1, 4, 2)
         assertTrue(engine.validateMemorySequence(expected, listOf(3, 1, 4, 2)))
         assertFalse(engine.validateMemorySequence(expected, listOf(3, 1, 2, 4)))
+    }
+
+    @Test
+    fun challengeConfigurationLoadsAndSanitizesAlarmSettings() {
+        val configuration = ChallengeConfiguration.from(
+            AlarmEntity(
+                challengeType = "math",
+                challengeCount = 0,
+                difficulty = "hard"
+            )
+        )
+
+        assertEquals(ChallengeKind.MATH, configuration.type)
+        assertEquals(1, configuration.count)
+        assertEquals(ChallengeDifficulty.HARD, configuration.difficulty)
+    }
+
+    private fun assertExpressionMatchesAnswer(question: MathQuestion) {
+        val expected = when (question.operator) {
+            '+' -> question.left + question.right
+            '-' -> question.left - question.right
+            '*' -> question.left * question.right
+            '/' -> {
+                assertEquals(0, question.left % question.right)
+                question.left / question.right
+            }
+            else -> error("Unsupported operator")
+        }
+        assertEquals(expected, question.answer)
     }
 }

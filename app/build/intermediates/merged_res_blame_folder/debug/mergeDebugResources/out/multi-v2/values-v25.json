@@ -4,7 +4,7 @@
             "outputFile": "com.alarmrock.app-mergeDebugResources-82:/values-v25/values-v25.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\aksha\\.gradle\\caches\\8.9\\transforms\\03e50c9514c062ad9ea3b582c821ea0b\\transformed\\appcompat-1.6.1\\res\\values-v25\\values-v25.xml",
+                    "source": "/home/akshat/.gradle/caches/8.9/transforms/03e50c9514c062ad9ea3b582c821ea0b/transformed/appcompat-1.6.1/res/values-v25/values-v25.xml",
                     "from": {
                         "startLines": "2,3,4,6",
                         "startColumns": "4,4,4,4",

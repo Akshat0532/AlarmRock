@@ -37,13 +37,15 @@ class AlarmViewModel(
             val id = dao.insert(alarm)
             val persistedAlarm = alarm.copy(id = id)
             if (persistedAlarm.enabled) {
-                schedule(persistedAlarm)
+                if (!schedule(persistedAlarm)) {
+                    dao.update(persistedAlarm.copy(enabled = false))
+                }
             }
         } else {
             scheduler.cancelAlarm(alarm.id)
             dao.update(alarm)
-            if (alarm.enabled) {
-                schedule(alarm)
+            if (alarm.enabled && !schedule(alarm)) {
+                dao.update(alarm.copy(enabled = false))
             }
         }
     }
@@ -59,21 +61,25 @@ class AlarmViewModel(
         val updatedAlarm = alarm.copy(enabled = !alarm.enabled)
         if (updatedAlarm.enabled) {
             dao.update(updatedAlarm)
-            schedule(updatedAlarm)
+            if (!schedule(updatedAlarm)) {
+                dao.update(alarm)
+            }
         } else {
             scheduler.cancelAlarm(alarm.id)
             dao.update(updatedAlarm)
         }
     }
 
-    private fun schedule(alarm: AlarmEntity) {
+    private fun schedule(alarm: AlarmEntity): Boolean {
         try {
             scheduler.scheduleAlarm(alarm)
+            return true
         } catch (exception: SecurityException) {
             _operationError.value = exception.message ?: "Exact alarm permission is required"
         } catch (exception: RuntimeException) {
             _operationError.value = exception.message ?: "Unable to schedule alarm"
         }
+        return false
     }
 
     class Factory(private val application: Application) : ViewModelProvider.Factory {

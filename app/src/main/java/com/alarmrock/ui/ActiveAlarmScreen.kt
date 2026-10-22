@@ -22,11 +22,28 @@ import com.alarmrock.domain.ChallengeDifficulty
 import com.alarmrock.domain.ChallengeEngine
 
 @Composable
-fun ActiveAlarmScreen(alarmId: Long, onComplete: () -> Unit) {
+fun ActiveAlarmScreen(
+    alarmId: Long,
+    challengeType: String,
+    challengeCount: Int,
+    difficulty: String,
+    onComplete: () -> Unit
+) {
     val engine = remember { ChallengeEngine() }
-    val question = remember { engine.generateMathQuestion(ChallengeDifficulty.MEDIUM) }
+    val parsedDifficulty = remember(difficulty) {
+        runCatching { ChallengeDifficulty.valueOf(difficulty.uppercase()) }
+            .getOrDefault(ChallengeDifficulty.MEDIUM)
+    }
+    val questions = remember(parsedDifficulty, challengeCount) {
+        List(challengeCount.coerceAtLeast(1)) {
+            engine.generateMathQuestion(parsedDifficulty)
+        }
+    }
     var answerText by remember { mutableStateOf(TextFieldValue()) }
+    var questionIndex by remember { mutableStateOf(0) }
     var completed by remember { mutableStateOf(false) }
+    var invalidAnswer by remember { mutableStateOf(false) }
+    val question = questions[questionIndex]
 
     Column(
         modifier = Modifier
@@ -35,29 +52,44 @@ fun ActiveAlarmScreen(alarmId: Long, onComplete: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Text("WakeLock", style = MaterialTheme.typography.headlineLarge)
-        Text("Challenge ${alarmId}: complete the task before dismissing.", style = MaterialTheme.typography.bodyLarge)
+        Text("Challenge $alarmId: complete the task before dismissing.", style = MaterialTheme.typography.bodyLarge)
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("Math challenge", style = MaterialTheme.typography.titleLarge)
+                Text("$challengeType challenge", style = MaterialTheme.typography.titleLarge)
+                Text("Round ${questionIndex + 1} of ${questions.size}")
                 Text("${question.left} ${question.operator} ${question.right} = ?")
                 OutlinedTextField(
                     value = answerText,
-                    onValueChange = { answerText = it },
+                    onValueChange = {
+                        answerText = it
+                        invalidAnswer = false
+                    },
                     label = { Text("Your answer") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(
                     onClick = {
-                        val answer = answerText.text.toIntOrNull() ?: -1
-                        if (engine.validateMathAnswer(question, answer)) {
-                            completed = true
-                            onComplete()
+                        val answer = answerText.text.toIntOrNull()
+                        if (answer != null && engine.validateMathAnswer(question, answer)) {
+                            if (questionIndex == questions.lastIndex) {
+                                completed = true
+                                onComplete()
+                            } else {
+                                questionIndex++
+                                answerText = TextFieldValue()
+                            }
+                        } else {
+                            invalidAnswer = true
                         }
                     },
+                    enabled = !completed,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Submit answer")
+                    Text(if (questionIndex == questions.lastIndex) "Dismiss alarm" else "Submit answer")
+                }
+                if (invalidAnswer) {
+                    Text("Enter the correct numeric answer.", color = MaterialTheme.colorScheme.error)
                 }
             }
         }

@@ -8,15 +8,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AlarmViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var dao: FakeAlarmDao
@@ -91,14 +94,36 @@ class AlarmViewModelTest {
         assertEquals(listOf(7L), scheduler.cancelled)
         assertTrue(dao.alarms.isEmpty())
     }
+
+    @Test
+    fun grantingExactAlarmAccessRetriesPendingAlarm() = runTest(dispatcher) {
+        scheduler.securityFailuresRemaining = 1
+
+        viewModel.saveAlarm(AlarmEntity(hour = 8)).join()
+
+        assertTrue(viewModel.exactAlarmAccessRequired.value)
+        assertFalse(dao.alarms.single().enabled)
+
+        viewModel.onExactAlarmPermissionResult(granted = true)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.exactAlarmAccessRequired.value)
+        assertTrue(dao.alarms.single().enabled)
+        assertEquals(1, scheduler.scheduled)
+    }
 }
 
 private class FakeAlarmScheduler : AlarmScheduling {
     var scheduled = 0
+    var securityFailuresRemaining = 0
     var lastScheduled: AlarmEntity? = null
     val cancelled = mutableListOf<Long>()
 
     override fun scheduleAlarm(alarm: AlarmEntity) {
+        if (securityFailuresRemaining > 0) {
+            securityFailuresRemaining--
+            throw SecurityException("Exact alarm access required")
+        }
         scheduled++
         lastScheduled = alarm
     }

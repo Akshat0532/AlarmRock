@@ -28,14 +28,14 @@ class AlarmReceiver : BroadcastReceiver() {
 
                 ContextCompat.startForegroundService(
                     context,
-                    Intent(context, AlarmPlaybackService::class.java).putExtra("alarm_id", alarmId)
+                    Intent(context, AlarmPlaybackService::class.java)
+                        .putExtra("alarm_id", alarmId)
+                        .putExtra("alarm_label", alarm.label)
                 )
-                context.startActivity(Intent(context, AlarmActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    putExtra("alarm_id", alarmId)
-                })
                 if (alarm.repeatDays.isNotBlank()) {
                     AlarmScheduler(context).scheduleAlarm(alarm)
+                } else {
+                    database.alarmDao().update(alarm.copy(enabled = false))
                 }
             } catch (exception: RuntimeException) {
                 Log.e(TAG, "Unable to handle alarm $alarmId", exception)

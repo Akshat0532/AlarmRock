@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.app.PendingIntent
 import android.content.Intent
 import android.media.RingtoneManager
 import android.os.Build
@@ -11,12 +12,12 @@ import android.os.IBinder
 import android.os.Vibrator
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import com.alarmrock.R
 
 class AlarmPlaybackService : Service() {
     companion object {
         const val ACTION_STOP = "com.alarmrock.alarm.STOP_PLAYBACK"
         private const val NOTIFICATION_ID = 101
+        private const val CHANNEL_ID = "wake_lock_alarm"
         private const val TAG = "AlarmPlaybackService"
     }
 
@@ -26,17 +27,34 @@ class AlarmPlaybackService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        try {
-            startForeground(NOTIFICATION_ID, buildNotification())
-        } catch (exception: SecurityException) {
-            Log.e(TAG, "Unable to start alarm foreground service", exception)
-            stopSelf()
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopPlayback()
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+
+        val alarmId = intent?.getLongExtra("alarm_id", -1L) ?: -1L
+        if (alarmId <= 0L) {
+            Log.e(TAG, "Cannot start alarm playback without a valid alarm ID")
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+
+        try {
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(
+                    alarmId,
+                    intent?.getStringExtra("alarm_label")
+                        ?.takeIf(String::isNotBlank)
+                        ?: "Wake-up challenge"
+                )
+            )
+        } catch (exception: SecurityException) {
+            Log.e(TAG, "Unable to start alarm foreground service", exception)
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
@@ -107,7 +125,7 @@ class AlarmPlaybackService : Service() {
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                "wake_lock_alarm",
+                CHANNEL_ID,
                 "WakeLock Alarm",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
@@ -118,12 +136,30 @@ class AlarmPlaybackService : Service() {
         }
     }
 
-    private fun buildNotification(): Notification {
-        return NotificationCompat.Builder(this, "wake_lock_alarm")
-            .setContentTitle("WakeLock")
-            .setContentText("Wake-up challenge is active")
+    private fun buildNotification(alarmId: Long, alarmLabel: String): Notification {
+        val activityIntent = Intent(this, AlarmActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            putExtra("alarm_id", alarmId)
+        }
+        val activityPendingIntent = PendingIntent.getActivity(
+            this,
+            alarmId.toInt(),
+            activityIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(alarmLabel)
+            .setContentText("Tap to open the wake-up challenge")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setContentIntent(activityPendingIntent)
+            .setFullScreenIntent(activityPendingIntent, true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
             .build()
     }
 }

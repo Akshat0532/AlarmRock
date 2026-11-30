@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.alarmrock.domain.ChallengeEngineTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-22T09:22:03" hostname="akshat-Inspiron-3576" time="0.101">
+<testsuite name="com.alarmrock.domain.ChallengeEngineTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-30T21:13:13" hostname="akshat-Inspiron-3576" time="0.061">
   <properties/>
   <testcase name="validationForMemorySequenceWorks" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.002"/>
-  <testcase name="challengeConfigurationLoadsAndSanitizesAlarmSettings" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.023"/>
-  <testcase name="validateMathAnswerHandlesCorrectAndIncorrectValues" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.001"/>
-  <testcase name="sequenceLengthMatchesRequestedCount" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.001"/>
-  <testcase name="generateMathQuestionProducesValidAnswer" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.032"/>
-  <testcase name="allDifficultiesProduceDisplayedExpressionsWithMatchingAnswers" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.035"/>
+  <testcase name="challengeConfigurationLoadsAndSanitizesAlarmSettings" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.012"/>
+  <testcase name="validateMathAnswerHandlesCorrectAndIncorrectValues" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.0"/>
+  <testcase name="sequenceLengthMatchesRequestedCount" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.0"/>
+  <testcase name="generateMathQuestionProducesValidAnswer" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.026"/>
+  <testcase name="allDifficultiesProduceDisplayedExpressionsWithMatchingAnswers" classname="com.alarmrock.domain.ChallengeEngineTest" time="0.015"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

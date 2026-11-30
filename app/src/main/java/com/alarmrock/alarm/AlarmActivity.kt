@@ -22,7 +22,7 @@ class AlarmActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             val alarm = WakeLockDatabase.getInstance(applicationContext).alarmDao().getById(alarmId)
-            if (alarm == null || !alarm.enabled) {
+            if (alarm == null) {
                 stopPlaybackAndFinish()
                 return@launch
             }

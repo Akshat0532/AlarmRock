@@ -1,5 +1,14 @@
 package com.alarmrock.ui
 
+import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,9 +33,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import com.alarmrock.alarm.AlarmOccurrenceCalculator
 import com.alarmrock.data.AlarmEntity
 
@@ -41,6 +57,32 @@ fun HomeScreen(
 ) {
     val alarms by viewModel.alarms.collectAsState()
     val operationError by viewModel.operationError.collectAsState()
+    val exactAlarmAccessRequired by viewModel.exactAlarmAccessRequired.collectAsState()
+    val context = LocalContext.current
+    var notificationsEnabled by remember {
+        mutableStateOf(hasNotificationPermission(context))
+    }
+    var notificationPermissionDenied by rememberSaveable { mutableStateOf(false) }
+    val exactAlarmSettingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            alarmManager.canScheduleExactAlarms()
+        viewModel.onExactAlarmPermissionResult(granted)
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationsEnabled = granted && hasNotificationPermission(context)
+        notificationPermissionDenied = !notificationsEnabled
+    }
+    val notificationSettingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        notificationsEnabled = hasNotificationPermission(context)
+        notificationPermissionDenied = !notificationsEnabled
+    }
     val nextAlarm = alarms
         .filter { it.enabled }
         .minByOrNull { AlarmOccurrenceCalculator.nextOccurrence(it) }
@@ -90,11 +132,59 @@ fun HomeScreen(
 
             operationError?.let { message ->
                 Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                    Text(
-                        text = message,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(text = message, color = MaterialTheme.colorScheme.error)
+                        if (exactAlarmAccessRequired) {
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    exactAlarmSettingsLauncher.launch(
+                                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                            data = Uri.parse("package:${context.packageName}")
+                                        }
+                                    )
+                                }
+                            ) {
+                                Text("Grant exact alarm access")
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!notificationsEnabled) {
+                Card(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Allow notifications so an alarm can show its challenge when it rings.")
+                        androidx.compose.material3.Button(
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    !notificationPermissionDenied
+                                ) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    notificationSettingsLauncher.launch(
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        }
+                                    )
+                                }
+                            }
+                        ) {
+                            Text(
+                                if (notificationPermissionDenied) {
+                                    "Open notification settings"
+                                } else {
+                                    "Enable notifications"
+                                }
+                            )
+                        }
+                    }
                 }
             }
 
@@ -132,6 +222,7 @@ fun HomeScreen(
                             }
                         }
                     }
+
                 }
             }
 
@@ -145,4 +236,13 @@ fun HomeScreen(
             }
         }
     }
+}
+
+private fun hasNotificationPermission(context: Context): Boolean {
+    val runtimePermissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    return runtimePermissionGranted && NotificationManagerCompat.from(context).areNotificationsEnabled()
 }

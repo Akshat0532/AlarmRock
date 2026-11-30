@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.alarmrock.alarm.AlarmOccurrenceCalculatorTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-10-22T09:22:02" hostname="akshat-Inspiron-3576" time="0.318">
+<testsuite name="com.alarmrock.alarm.AlarmOccurrenceCalculatorTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-30T21:13:13" hostname="akshat-Inspiron-3576" time="0.195">
   <properties/>
-  <testcase name="repeatingAlarmUsesNextConfiguredDay" classname="com.alarmrock.alarm.AlarmOccurrenceCalculatorTest" time="0.315"/>
+  <testcase name="sameInstantSchedulesForLocalWallClockInEachTimezone" classname="com.alarmrock.alarm.AlarmOccurrenceCalculatorTest" time="0.041"/>
+  <testcase name="repeatingAlarmUsesNextConfiguredDay" classname="com.alarmrock.alarm.AlarmOccurrenceCalculatorTest" time="0.151"/>
   <testcase name="oneTimeAlarmThatPassedMovesToTomorrow" classname="com.alarmrock.alarm.AlarmOccurrenceCalculatorTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

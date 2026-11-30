@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.alarmrock.ui.AlarmViewModelTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-22T09:22:03" hostname="akshat-Inspiron-3576" time="1.127">
+<testsuite name="com.alarmrock.ui.AlarmViewModelTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-30T21:13:13" hostname="akshat-Inspiron-3576" time="0.654">
   <properties/>
-  <testcase name="deletingAlarmCancelsBeforeDeletingIt" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.926"/>
-  <testcase name="editingAlarmCancelsOldTriggerAndSchedulesUpdatedAlarm" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.049"/>
-  <testcase name="enablingAlarmSchedulesIt" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.039"/>
-  <testcase name="savingEnabledAlarmPersistsAndSchedulesIt" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.04"/>
-  <testcase name="disablingAlarmCancelsItsTrigger" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.061"/>
+  <testcase name="deletingAlarmCancelsBeforeDeletingIt" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.587"/>
+  <testcase name="editingAlarmCancelsOldTriggerAndSchedulesUpdatedAlarm" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.015"/>
+  <testcase name="enablingAlarmSchedulesIt" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.011"/>
+  <testcase name="savingEnabledAlarmPersistsAndSchedulesIt" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.015"/>
+  <testcase name="grantingExactAlarmAccessRetriesPendingAlarm" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.01"/>
+  <testcase name="disablingAlarmCancelsItsTrigger" classname="com.alarmrock.ui.AlarmViewModelTest" time="0.014"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

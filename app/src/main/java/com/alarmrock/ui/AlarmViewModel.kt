@@ -24,6 +24,9 @@ class AlarmViewModel(
     val alarms: StateFlow<List<AlarmEntity>> = _alarms.asStateFlow()
     private val _operationError = MutableStateFlow<String?>(null)
     val operationError: StateFlow<String?> = _operationError.asStateFlow()
+    private val _exactAlarmAccessRequired = MutableStateFlow(false)
+    val exactAlarmAccessRequired: StateFlow<Boolean> = _exactAlarmAccessRequired.asStateFlow()
+    private val pendingExactAlarmIds = mutableSetOf<Long>()
 
     init {
         viewModelScope.launch {
@@ -33,6 +36,7 @@ class AlarmViewModel(
 
     fun saveAlarm(alarm: AlarmEntity) = viewModelScope.launch {
         _operationError.value = null
+        _exactAlarmAccessRequired.value = false
         if (alarm.id == 0L) {
             val id = dao.insert(alarm)
             val persistedAlarm = alarm.copy(id = id)
@@ -52,12 +56,15 @@ class AlarmViewModel(
 
     fun deleteAlarm(alarm: AlarmEntity) = viewModelScope.launch {
         _operationError.value = null
+        _exactAlarmAccessRequired.value = false
+        pendingExactAlarmIds.remove(alarm.id)
         scheduler.cancelAlarm(alarm.id)
         dao.delete(alarm)
     }
 
     fun toggleAlarm(alarm: AlarmEntity) = viewModelScope.launch {
         _operationError.value = null
+        _exactAlarmAccessRequired.value = false
         val updatedAlarm = alarm.copy(enabled = !alarm.enabled)
         if (updatedAlarm.enabled) {
             dao.update(updatedAlarm)
@@ -70,11 +77,37 @@ class AlarmViewModel(
         }
     }
 
+    fun onExactAlarmPermissionResult(granted: Boolean) {
+        if (!granted) {
+            _exactAlarmAccessRequired.value = true
+            _operationError.value = "Exact alarm access is still required to schedule this alarm."
+            return
+        }
+
+        _exactAlarmAccessRequired.value = false
+        _operationError.value = null
+        val pendingIds = pendingExactAlarmIds.toList()
+        pendingExactAlarmIds.clear()
+        viewModelScope.launch {
+            pendingIds.forEach { id ->
+                val alarm = dao.getById(id) ?: return@forEach
+                val enabledAlarm = alarm.copy(enabled = true)
+                dao.update(enabledAlarm)
+                if (!schedule(enabledAlarm)) {
+                    dao.update(alarm)
+                }
+            }
+        }
+    }
+
     private fun schedule(alarm: AlarmEntity): Boolean {
         try {
             scheduler.scheduleAlarm(alarm)
+            pendingExactAlarmIds.remove(alarm.id)
             return true
         } catch (exception: SecurityException) {
+            pendingExactAlarmIds.add(alarm.id)
+            _exactAlarmAccessRequired.value = true
             _operationError.value = exception.message ?: "Exact alarm permission is required"
         } catch (exception: RuntimeException) {
             _operationError.value = exception.message ?: "Unable to schedule alarm"
